@@ -83,9 +83,19 @@ export function parseCatalogue(html, page = 1) {
 }
 export function parseAnime(html, slug) {
   coordinate(slug);
-  const $ = load(html),
-    title = $("#titreOeuvre").first().text().trim();
-  if (!title) throw new Error("Fiche Anime-Sama non reconnue.");
+  const $ = load(html);
+  const cleanTitle = (value) =>
+    String(value || "")
+      .replace(/\s*\|\s*Anime-Sama.*$/i, "")
+      .replace(/\s*[-–—]\s*Anime-Sama.*$/i, "")
+      .trim();
+  const title =
+    cleanTitle($("#titreOeuvre").first().text()) ||
+    cleanTitle($("h1").first().text()) ||
+    cleanTitle($('meta[property="og:title"]').attr("content")) ||
+    cleanTitle($("title").first().text());
+  if (!title || /^(just a moment|attention required|access denied|403 forbidden)$/i.test(title))
+    throw new Error("Fiche Anime-Sama non reconnue.");
   const seasons = [],
     seen = new Set();
   $("script:not([src])").each((_, el) => {
